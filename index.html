@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ריבית דריבית — כוח הצמיחה המעריכית</title>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0d14;
+    --surface: #16161f;
+    --surface2: #1e1e2a;
+    --border: rgba(255,255,255,0.07);
+    --purple: #7c6ef5;
+    --purple-light: #a89bf8;
+    --teal: #2dd4a0;
+    --amber: #f5c842;
+    --red: #f56e6e;
+    --gray: #6b6b80;
+    --text: #f0effe;
+    --text2: #9b9aaf;
+    --text3: #5a5a70;
+    --glow: rgba(124,110,245,0.15);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Assistant', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    direction: rtl;
+    overflow-x: hidden;
+  }
+
+  /* Background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,110,245,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,110,245,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header { text-align: center; margin-bottom: 3rem; }
+
+  .badge {
+    display: inline-block;
+    background: rgba(124,110,245,0.15);
+    border: 1px solid rgba(124,110,245,0.3);
+    color: var(--purple-light);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    padding: 5px 14px;
+    border-radius: 20px;
+    margin-bottom: 1rem;
+    font-weight: 500;
+  }
+
+  h1 {
+    font-family: 'Secular One', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 400;
+    line-height: 1.1;
+    margin-bottom: 0.75rem;
+    color: var(--text);
+  }
+
+  h1 span {
+    color: var(--purple-light);
+  }
+
+  .tagline {
+    font-size: 15px;
+    color: var(--text2);
+    max-width: 420px;
+    margin: 0 auto;
+    line-height: 1.7;
+  }
+
+  /* Main card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.75rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .card-title {
+    font-family: 'Secular One', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text2);
+    letter-spacing: 0.06em;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::before {
+    content: '';
+    display: block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--purple);
+  }
+
+  /* Sliders grid */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 550px) {
+    .controls-grid { grid-template-columns: 1fr; }
+  }
+
+  .control-field label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 10px;
+  }
+
+  .control-field label .val {
+    font-family: 'Secular One', sans-serif;
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--text);
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 4px;
+    outline: none;
+    cursor: pointer;
+    border: 1px solid var(--border);
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: var(--purple);
+    cursor: pointer;
+    border: 3px solid var(--bg);
+    box-shadow: 0 0 12px rgba(124,110,245,0.5);
+    transition: box-shadow 0.2s;
+  }
+
+  input[type=range]:hover::-webkit-slider-thumb {
+    box-shadow: 0 0 20px rgba(124,110,245,0.7);
+  }
+
+  /* Number inputs */
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+
+  @media (max-width: 550px) { .input-row { grid-template-columns: 1fr; } }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .input-group label {
+    font-size: 12px;
+    color: var(--text3);
+    letter-spacing: 0.04em;
+  }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .input-wrap:focus-within {
+    border-color: var(--purple);
+  }
+
+  .input-prefix {
+    padding: 0 10px 0 6px;
+    font-size: 14px;
+    color: var(--gray);
+    background: transparent;
+    white-space: nowrap;
+  }
+
+  .input-wrap input[type=number] {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Secular One', sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    padding: 10px 4px 10px 10px;
+    width: 0;
+    direction: ltr;
+    text-align: right;
+  }
+
+  /* Metrics */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  @media (max-width: 550px) { .metrics { grid-template-columns: 1fr; } }
+
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.25rem;
+    text-align: center;
+    transition: transform 0.2s;
+  }
+
+  .metric:hover { transform: translateY(-2px); }
+
+  .metric.highlight {
+    border-color: rgba(124,110,245,0.35);
+    background: rgba(124,110,245,0.06);
+  }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+
+  .metric-val {
+    font-family: 'Secular One', sans-serif;
+    font-size: 1.65rem;
+    font-weight: 400;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .metric-val.purple { color: var(--purple-light); }
+  .metric-val.teal { color: var(--teal); }
+  .metric-val.amber { color: var(--amber); }
+
+  /* Insight */
+  .insight {
+    background: rgba(124,110,245,0.07);
+    border: 1px solid rgba(124,110,245,0.2);
+    border-radius: 14px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    font-size: 14px;
+    color: var(--purple-light);
+    line-height: 1.7;
+  }
+
+  .insight strong { color: var(--amber); font-weight: 600; }
+
+  /* Chart */
+  .chart-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .chart-legend {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .chart-wrap { position: relative; height: 280px; }
+
+  /* Doubling table */
+  .doubles-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.5rem;
+  }
+
+  .doubles-title {
+    font-family: 'Secular One', sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .doubles-sub {
+    font-size: 13px;
+    color: var(--text3);
+    margin-bottom: 1.25rem;
+  }
+
+  .doubles-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  @media (max-width: 550px) {
+    .doubles-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .double-cell {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+    transition: border-color 0.3s, background 0.3s;
+  }
+
+  .double-cell.reachable {
+    border-color: rgba(45,212,160,0.3);
+    background: rgba(45,212,160,0.05);
+  }
+
+  .double-cell .mult {
+    font-family: 'Secular One', sans-serif;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--text2);
+    margin-bottom: 4px;
+  }
+
+  .double-cell.reachable .mult { color: var(--teal); }
+
+  .double-cell .yrs {
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  .double-cell.reachable .yrs { color: var(--text2); }
+
+  /* Rule 72 callout */
+  .rule72 {
+    margin-top: 1.25rem;
+    background: rgba(245,200,66,0.06);
+    border: 1px solid rgba(245,200,66,0.2);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    font-size: 13px;
+    color: var(--amber);
+    line-height: 1.7;
+  }
+
+  .rule72 strong { color: var(--amber); }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    margin-top: 2.5rem;
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  /* Animate numbers */
+  @keyframes pulse {
+    0% { opacity: 0.6; transform: scale(0.97); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  .metric-val.updating {
+    animation: pulse 0.2s ease-out forwards;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="badge">מחשבון חינוכי · חטיבת ביניים</div>
+    <h1>כוח <span>ריבית הדריבית</span></h1>
+    <p class="tagline">גלה למה איינשטיין קרא לזה "הפלא השמיני של העולם" — הזן נתונים ותראה את הקסם קורה</p>
+  </header>
+
+  <!-- Controls -->
+  <div class="card">
+    <p class="card-title">הזן את הנתונים שלך</p>
+    <div class="input-row">
+      <div class="input-group">
+        <label>סכום התחלתי</label>
+        <div class="input-wrap">
+          <span class="input-prefix">₪</span>
+          <input type="number" id="principal" value="100" min="0" max="10000000" step="100">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>הפקדה חודשית קבועה</label>
+        <div class="input-wrap">
+          <span class="input-prefix">₪</span>
+          <input type="number" id="monthly" value="0" min="0" max="100000" step="50">
+        </div>
+      </div>
+      <div class="input-group">
+        <label>ריבית שנתית</label>
+        <div class="input-wrap">
+          <input type="number" id="rate" value="7" min="0.1" max="50" step="0.5" style="text-align:left; padding-right:10px;">
+          <span class="input-prefix">%</span>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>מספר שנים</label>
+        <div class="input-wrap">
+          <input type="number" id="years" value="20" min="1" max="80" step="1" style="text-align:left; padding-right:10px;">
+          <span class="input-prefix">שנה</span>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:1.25rem; display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+      <div class="control-field">
+        <label>ריבית שנתית <span class="val" id="rateSliderVal">7%</span></label>
+        <input type="range" id="rateSlider" min="1" max="30" step="0.5" value="7">
+      </div>
+      <div class="control-field">
+        <label>מספר שנים <span class="val" id="yearsSliderVal">20</span></label>
+        <input type="range" id="yearsSlider" min="1" max="80" step="1" value="20">
+      </div>
+    </div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="metrics">
+    <div class="metric highlight">
+      <div class="metric-label">סכום סופי</div>
+      <div class="metric-val purple" id="mFinal">₪38,697</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">רווח מריבית</div>
+      <div class="metric-val teal" id="mGain">₪28,697</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">הכסף הוכפל</div>
+      <div class="metric-val amber" id="mMult">×3.87</div>
+    </div>
+  </div>
+
+  <!-- Insight -->
+  <div class="insight" id="insight"></div>
+
+  <!-- Chart -->
+  <div class="chart-area">
+    <div class="chart-legend">
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#7c6ef5;"></div>
+        ריבית דריבית
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#2dd4a0; opacity:0.6;"></div>
+        ריבית פשוטה
+      </div>
+      <div class="legend-item">
+        <div class="legend-dot" style="background:#5a5a70;"></div>
+        כסף שהפקדת
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="mainChart" role="img" aria-label="גרף צמיחת ריבית דריבית"></canvas>
+    </div>
+  </div>
+
+  <!-- Doubling table -->
+  <div class="doubles-card">
+    <div class="doubles-title">מתי הכסף שלך מוכפל?</div>
+    <div class="doubles-sub">כפלים בהשוואה לסכום ההתחלתי — ירוק = מושג בטווח הזמן שהגדרת</div>
+    <div class="doubles-grid" id="doublesGrid"></div>
+    <div class="rule72" id="rule72Box"></div>
+  </div>
+
+  <footer>
+    <p>מחשבון לחינוך בלבד · הנחות: ריבית דריבית חודשית · ללא מיסוי</p>
+  </footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => '₪' + Math.round(n).toLocaleString('he-IL');
+
+function calcCompound(P, r, n, m) {
+  const rm = r / 100 / 12;
+  let val = P;
+  const data = [P];
+  for (let yr = 1; yr <= n; yr++) {
+    for (let mo = 0; mo < 12; mo++) val = val * (1 + rm) + m;
+    data.push(val);
+  }
+  return data;
+}
+
+function calcSimple(P, r, n, m) {
+  const rAnn = r / 100;
+  let interest = 0;
+  const data = [P];
+  for (let yr = 1; yr <= n; yr++) {
+    interest += P * rAnn;
+    data.push(P + interest + m * 12 * yr);
+  }
+  return data;
+}
+
+function getInsight(P, rate, years, monthly, finalVal, data) {
+  const totalIn = P + monthly * 12 * years;
+  const interestEarned = finalVal - totalIn;
+  const interestPct = Math.round(interestEarned / finalVal * 100);
+  const half = Math.ceil(years / 2);
+  const halfVal = data[half];
+  const secondHalfGain = finalVal - halfVal;
+  const secondHalfPct = years > 4 ? Math.round(secondHalfGain / (finalVal - P) * 100) : null;
+  const r72 = (72 / rate).toFixed(1);
+
+  if (secondHalfPct && secondHalfPct > 60) {
+    return `מתוך כל הרווח שנצבר ב-${years} שנה, <strong>${secondHalfPct}%</strong> הגיע ב-${years - half} השנים האחרונות בלבד — זאת הצמיחה המעריכית בפעולה! ככל שמחכים יותר, הכסף עובד קשה יותר.`;
+  }
+  if (rate >= 10) {
+    return `בריבית <strong>${rate}%</strong> הכסף מוכפל כל <strong>~${r72} שנה</strong> (כלל 72). זה אומר שכל שקל שמושקע היום שווה הרבה יותר בעתיד ממה שמרגיש אינטואיטיבית.`;
+  }
+  return `<strong>${interestPct}%</strong> מהסכום הסופי הוא ריבית טהורה שנוצרה "בחינם" — כסף שהרוויח כסף. ב-${years} שנה הפקדת <strong>${fmt(totalIn)}</strong> והגעת ל-<strong>${fmt(finalVal)}</strong>.`;
+}
+
+function buildDoubles(P, rate, years) {
+  const multiples = [2, 3, 5, 10, 20, 50, 100, 1000];
+  const grid = $('doublesGrid');
+  grid.innerHTML = multiples.map(m => {
+    const yrs = Math.log(m) / Math.log(1 + rate / 100);
+    const reachable = yrs <= years;
+    return `<div class="double-cell${reachable ? ' reachable' : ''}">
+      <div class="mult">×${m}</div>
+      <div class="yrs">${reachable ? yrs.toFixed(1) + ' שנה' : 'מחוץ לטווח'}</div>
+    </div>`;
+  }).join('');
+
+  const r72 = (72 / rate).toFixed(1);
+  $('rule72Box').innerHTML = `<strong>כלל 72:</strong> חלק 72 בריבית ותקבל את מספר השנים להכפלה. ב-${rate}% → 72 ÷ ${rate} = <strong>~${r72} שנה</strong>. פשוט, נכון?`;
+}
+
+let chart;
+function buildChart(labels, compound, simple, deposits) {
+  const ctx = $('mainChart');
+  if (chart) {
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = compound;
+    chart.data.datasets[1].data = simple;
+    chart.data.datasets[2].data = deposits;
+    chart.update('none');
+    return;
+  }
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'ריבית דריבית',
+          data: compound,
+          borderColor: '#7c6ef5',
+          backgroundColor: 'rgba(124,110,245,0.1)',
+          fill: true, tension: 0.4, borderWidth: 2.5, pointRadius: 0
+        },
+        {
+          label: 'ריבית פשוטה',
+          data: simple,
+          borderColor: '#2dd4a0',
+          borderDash: [6,4],
+          fill: false, tension: 0.2, borderWidth: 1.5, pointRadius: 0,
+          borderOpacity: 0.5
+        },
+        {
+          label: 'הפקדות בלבד',
+          data: deposits,
+          borderColor: '#5a5a70',
+          borderDash: [3,3],
+          fill: false, tension: 0, borderWidth: 1.5, pointRadius: 0
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          rtl: true,
+          backgroundColor: '#1e1e2a',
+          borderColor: 'rgba(124,110,245,0.3)',
+          borderWidth: 1,
+          titleColor: '#9b9aaf',
+          bodyColor: '#f0effe',
+          callbacks: {
+            title: items => 'שנה ' + items[0].label,
+            label: ctx => ctx.dataset.label + ': ₪' + Math.round(ctx.parsed.y).toLocaleString('he-IL')
+          }
+        }
+      },
+      scales: {
+        x: {
+          ticks: { color: '#5a5a70', font: { size: 11 }, callback: (v,i,all) => i % Math.max(1, Math.floor(all.length/8)) === 0 ? v : '' },
+          grid: { color: 'rgba(255,255,255,0.04)' },
+          title: { display: true, text: 'שנים', color: '#5a5a70', font: { size: 12 } }
+        },
+        y: {
+          ticks: {
+            color: '#5a5a70', font: { size: 11 },
+            callback: v => v >= 1e9 ? (v/1e9).toFixed(1)+'מ׳מ' : v >= 1e6 ? (v/1e6).toFixed(1)+'מ׳' : v >= 1000 ? (v/1000).toFixed(0)+'K' : v
+          },
+          grid: { color: 'rgba(255,255,255,0.04)' }
+        }
+      }
+    }
+  });
+}
+
+function animateVal(el, val) {
+  el.classList.remove('updating');
+  void el.offsetWidth;
+  el.textContent = val;
+  el.classList.add('updating');
+}
+
+function update() {
+  const P = Math.max(0, +$('principal').value || 0);
+  const monthly = Math.max(0, +$('monthly').value || 0);
+  const rate = Math.max(0.1, +$('rate').value || 7);
+  const years = Math.max(1, Math.min(80, +$('years').value || 20));
+
+  $('rateSlider').value = rate;
+  $('yearsSlider').value = years;
+  $('rateSliderVal').textContent = rate + '%';
+  $('yearsSliderVal').textContent = years;
+
+  const compound = calcCompound(P, rate, years, monthly);
+  const simple = calcSimple(P, rate, years, monthly);
+  const deposits = Array.from({length: years+1}, (_,i) => P + monthly*12*i);
+  const labels = Array.from({length: years+1}, (_,i) => i);
+
+  const finalVal = compound[compound.length - 1];
+  const totalIn = P + monthly * 12 * years;
+  const gain = finalVal - totalIn;
+  const mult = P > 0 ? finalVal / P : 0;
+
+  animateVal($('mFinal'), fmt(finalVal));
+  animateVal($('mGain'), fmt(gain));
+  animateVal($('mMult'), '×' + mult.toFixed(2));
+  $('insight').innerHTML = getInsight(P, rate, years, monthly, finalVal, compound);
+
+  buildChart(labels, compound, simple, deposits);
+  buildDoubles(P, rate, years);
+}
+
+// Sync sliders with inputs
+$('rateSlider').addEventListener('input', () => { $('rate').value = $('rateSlider').value; update(); });
+$('yearsSlider').addEventListener('input', () => { $('years').value = $('yearsSlider').value; update(); });
+
+['principal','monthly','rate','years'].forEach(id => {
+  $(id).addEventListener('input', update);
+  $(id).addEventListener('change', update);
+});
+
+update();
+</script>
+</body>
+</html>
